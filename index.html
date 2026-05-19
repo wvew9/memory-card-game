@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记忆翻牌游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .game-title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .game-stats {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 20px;
+            background-color: #e0e0e0;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        .card {
+            width: 80px;
+            height: 80px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front,
+        .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        .card-front {
+            background-color: #4a90d9;
+            color: white;
+        }
+        .card-back {
+            background-color: #ffffff;
+            color: #333;
+            transform: rotateY(180deg);
+        }
+        .card:hover .card-inner {
+            transform: scale(1.05);
+        }
+        .card.flipped:hover .card-inner {
+            transform: rotateY(180deg) scale(1.05);
+        }
+        .card.matched {
+            cursor: default;
+        }
+        .card.matched:hover .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card.matched .card-back {
+            border: 3px solid #4caf50;
+        }
+        .card.mismatched .card-back {
+            border: 3px solid #f44336;
+        }
+        .reset-btn {
+            margin-top: 20px;
+            background-color: #4a90d9;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        .reset-btn:hover {
+            background-color: #3a7bc8;
+            transform: translateY(-2px);
+        }
+        .reset-btn:active {
+            transform: translateY(0);
+        }
+        .win-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .win-overlay.show {
+            display: flex;
+        }
+        .win-box {
+            background-color: white;
+            padding: 40px 60px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .win-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #4caf50;
+            margin-bottom: 15px;
+        }
+        .win-stats {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .win-btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .win-btn:hover {
+            background-color: #3d8b40;
+        }
+        @media (max-width: 400px) {
+            .card {
+                width: 65px;
+                height: 65px;
+            }
+            .card-front,
+            .card-back {
+                font-size: 24px;
+            }
+            .game-title {
+                font-size: 28px;
+            }
+            .game-stats {
+                gap: 20px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1 class="game-title">记忆翻牌游戏</h1>
+    <div class="game-stats">
+        <div class="stat-item">
+            <span class="stat-label">步数</span>
+            <span class="stat-value" id="steps">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">时间</span>
+            <span class="stat-value" id="timer">00:00</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">分数</span>
+            <span class="stat-value" id="score">0</span>
+        </div>
+    </div>
+    <div class="game-board" id="gameBoard"></div>
+    <button class="reset-btn" onclick="resetGame()">重新开始</button>
+    <div class="win-overlay" id="winOverlay">
+        <div class="win-box">
+            <div class="win-title">🎉 恭喜获胜!</div>
+            <div class="win-stats" id="winStats"></div>
+            <button class="win-btn" onclick="resetGame()">再玩一次</button>
+        </div>
+    </div>
+    <script>
+        const cardSymbols = ['🎮','🎯','🎲','🎨','🎭','🎪','🎰','🎬'];
+        let cards = [], flippedCards = [], matchedPairs = 0, steps = 0, timer = 0, timerInterval = null, isProcessing = false, score = 0;
+        function initGame() { if(timerInterval) clearInterval(timerInterval); cards = [...cardSymbols, ...cardSymbols]; shuffleCards(); createCards(); startTimer(); }
+        function shuffleCards() { for(let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } }
+        function createCards() { const gameBoard = document.getElementById('gameBoard'); gameBoard.innerHTML = ''; cards.forEach((symbol, index) => { const card = document.createElement('div'); card.className = 'card'; card.dataset.index = index; card.innerHTML = `<div class="card-inner"><div class="card-front">?</div><div class="card-back">${symbol}</div></div>`; card.addEventListener('click', flipCard); gameBoard.appendChild(card); }); }
+        function flipCard(event) { const card = event.currentTarget; if(isProcessing || flippedCards.length >= 2 || card.classList.contains('flipped') || card.classList.contains('matched')) return; card.classList.add('flipped'); flippedCards.push(card); if(flippedCards.length === 2) { steps++; updateSteps(); checkMatch(); } }
+        function checkMatch() { isProcessing = true; const card1 = flippedCards[0], card2 = flippedCards[1]; const symbol1 = cards[card1.dataset.index], symbol2 = cards[card2.dataset.index]; if(symbol1 === symbol2) { setTimeout(() => { card1.classList.add('matched'); card2.classList.add('matched'); flippedCards = []; isProcessing = false; matchedPairs++; score += 100; updateScore(); if(matchedPairs === cardSymbols.length) winGame(); }, 500); } else { card1.classList.add('mismatched'); card2.classList.add('mismatched'); setTimeout(() => { card1.classList.remove('flipped', 'mismatched'); card2.classList.remove('flipped', 'mismatched'); flippedCards = []; isProcessing = false; }, 1000); } }
+        function startTimer() { timerInterval = setInterval(() => { timer++; updateTimer(); }, 1000); }
+        function updateTimer() { const minutes = Math.floor(timer / 60), seconds = timer % 60; document.getElementById('timer').textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`; }
+        function updateSteps() { document.getElementById('steps').textContent = steps; }
+        function updateScore() { document.getElementById('score').textContent = score; }
+        function winGame() { clearInterval(timerInterval); const timeBonus = Math.max(0, 1000 - timer * 2); score += Math.floor(timeBonus); updateScore(); const winStats = document.getElementById('winStats'); winStats.innerHTML = `<p>用时: ${Math.floor(timer / 60)}分${timer % 60}秒</p><p>步数: ${steps}步</p><p>总分: ${score}分</p>`; document.getElementById('winOverlay').classList.add('show'); }
+        function resetGame() { matchedPairs = 0; steps = 0; timer = 0; score = 0; flippedCards = []; isProcessing = false; clearInterval(timerInterval); document.getElementById('winOverlay').classList.remove('show'); updateSteps(); updateTimer(); updateScore(); initGame(); }
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
